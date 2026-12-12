@@ -1,0 +1,118 @@
+---
+import { letters } from './logo-paths'
+
+// Löpnummer per kontur, styr fördröjningen i uppritningen.
+let n = 0
+const strokes = letters.flatMap((l) => l.paths.map((d) => ({ d, i: n++ })))
+---
+
+<h1 class="w-full max-w-[min(92vw,56rem)]">
+  <svg
+    id="logo"
+    class="block w-full overflow-visible"
+    viewBox="-1 -1 538 95"
+    role="img"
+    aria-label="Markus Broman – broman.io"
+  >
+    <defs>
+      <radialGradient id="light-gradient">
+        <stop offset="0" stop-color="#fff" />
+        <stop offset=".45" stop-color="#fff" stop-opacity=".55" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </radialGradient>
+      <mask id="light-mask" maskUnits="userSpaceOnUse" x="-200" y="-200" width="938" height="495">
+        <circle id="light" cx="-300" cy="46" r="90" fill="url(#light-gradient)" />
+      </mask>
+      <filter id="glow" x="-20%" y="-60%" width="140%" height="220%">
+        <feGaussianBlur stdDeviation="7" />
+      </filter>
+      <g id="logo-fill">
+        {letters.map((l) => <path class={`fill-letter-${l.name}`} fill-rule="evenodd" d={l.paths.join(' ')} />)}
+      </g>
+    </defs>
+
+    <!-- Färgat ljus som följer pekaren: ett mjukt sken bakom och fylld färg i bokstäverna. -->
+    <g mask="url(#light-mask)" class="logo-light">
+      <use href="#logo-fill" filter="url(#glow)" opacity=".7" />
+      <use href="#logo-fill" />
+    </g>
+
+    <!-- Konturerna som ritas upp. -->
+    <g class="logo-strokes" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">
+      {strokes.map((s) => <path d={s.d} pathLength="1" style={`--i:${s.i}`} />)}
+    </g>
+  </svg>
+</h1>
+
+<script>
+  const svg = document.querySelector<SVGSVGElement>('#logo')
+  const light = document.querySelector<SVGCircleElement>('#light')
+
+  if (svg && light) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    // Med reducerad rörelse står ljuset stilla mitt i loggan tills pekaren flyttar det.
+    const startX = reduce.matches ? 268 : -300
+    const pos = { x: startX, y: 46 }
+    const target = { x: startX, y: 46 }
+    let pointerSeen = false
+    let lastPointer = 0
+    let raf = 0
+    const start = performance.now()
+
+    // Pekarens position i SVG-koordinater.
+    const toSvg = (x: number, y: number) => {
+      const ctm = svg.getScreenCTM()
+      if (!ctm) return null
+      return new DOMPoint(x, y).matrixTransform(ctm.inverse())
+    }
+
+    // Utan pekare (touch, eller när musen vilat) driver ljuset långsamt över loggan.
+    const drift = (t: number) => {
+      const s = (t - start) / 1000
+      target.x = 268 + Math.sin(s * 0.35) * 250
+      target.y = 46 + Math.sin(s * 0.7) * 22
+    }
+
+    const tick = (t: number) => {
+      const idle = !pointerSeen || t - lastPointer > 4000
+      if (idle && !reduce.matches) drift(t)
+      const k = reduce.matches ? 1 : 0.09
+      pos.x += (target.x - pos.x) * k
+      pos.y += (target.y - pos.y) * k
+      light.setAttribute('cx', pos.x.toFixed(2))
+      light.setAttribute('cy', pos.y.toFixed(2))
+      const settled = Math.abs(target.x - pos.x) < 0.1 && Math.abs(target.y - pos.y) < 0.1
+      raf = (idle && !reduce.matches) || !settled ? requestAnimationFrame(tick) : 0
+    }
+
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(tick)
+    }
+
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return
+        const p = toSvg(e.clientX, e.clientY)
+        if (!p) return
+        pointerSeen = true
+        lastPointer = performance.now()
+        target.x = p.x
+        target.y = p.y
+        wake()
+      },
+      { passive: true }
+    )
+
+    // Pausa när fliken inte syns.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else wake()
+    })
+
+    // Ljuset tänds först när uppritningen är klar.
+    setTimeout(wake, reduce.matches ? 0 : 1600)
+  }
+</script>

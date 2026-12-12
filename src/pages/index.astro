@@ -1,0 +1,97 @@
+---
+import '../styles/global.css'
+import Logo from '../components/Logo.astro'
+
+const title = 'Markus Broman — web developer in Stockholm'
+const description =
+  'Markus Broman is a web developer in Stockholm, building fast and carefully made websites with Drupal, WordPress and Tailwind.'
+const year = new Date().getFullYear()
+
+const links = [
+  { name: 'LinkedIn', url: 'https://www.linkedin.com/in/markusbroman/' },
+  { name: 'GitHub', url: 'https://github.com/markusbroman/' }
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://broman.io/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://broman.io/" />
+    <meta property="og:type" content="website" />
+  </head>
+
+  <body class="grain min-h-dvh overflow-x-clip bg-paper font-sans text-ink antialiased">
+    <div
+      class="mx-auto grid min-h-dvh max-w-[96rem] grid-rows-[1fr_auto] gap-16 px-6 pt-[18vh] pb-8 sm:px-10 sm:pb-10 lg:px-16"
+    >
+      <main class="flex flex-col gap-16 sm:gap-20">
+        <div class="relative isolate w-full max-w-[min(92vw,56rem)]">
+          <div class="pointer-events-none absolute inset-x-[5%] -inset-y-[40%] -z-10 opacity-[0.14] blur-[90px] dark:opacity-[0.18]">
+            <div class="aura h-full w-full rounded-full"></div>
+          </div>
+          <Logo />
+        </div>
+
+        <div class="grid max-w-[40rem] gap-6 text-pretty">
+          <p class="reveal text-[clamp(1.6rem,1.1rem+2vw,2.6rem)] leading-[1.1] font-display font-normal tracking-[-0.02em]" style="--d:1500ms">
+            Web developer in Stockholm, building{' '}
+            <strong class="font-bold whitespace-nowrap">fast, carefully made</strong>{' '}
+            websites.
+          </p>
+          <p class="reveal max-w-[34rem] text-[1.0625rem] leading-relaxed text-muted" style="--d:1700ms">
+            Mostly Drupal and WordPress – component-based themes in Twig and Blade, styled with Tailwind. Lately also
+            exploring how AI can make everyday development a little better.
+          </p>
+        </div>
+      </main>
+
+      <footer
+        class="reveal flex flex-col gap-4 border-t border-ink/10 pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
+        style="--d:1900ms"
+      >
+        <ul class="flex gap-6 text-ink">
+          {
+            links.map((l) => (
+              <li>
+                <a href={l.url} class="link-line pb-0.5" rel="me">
+                  {l.name}
+                  <span aria-hidden="true" class="inline-block translate-y-[-0.05em] text-muted">↗</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="flex gap-6 tabular-nums">
+          <span>
+            Stockholm <time id="local-time" class="text-ink">–</time>
+          </span>
+          <span>© {year}</span>
+        </p>
+      </footer>
+    </div>
+
+    <script>
+      // Klockan i Stockholm, uppdateras varje halvminut.
+      const el = document.getElementById('local-time')
+      if (el) {
+        const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' })
+        const update = () => (el.textContent = fmt.format(new Date()))
+        update()
+        setInterval(update, 30_000)
+      }
+
+      // Avregistrera gamla Nuxt-sajtens service worker om den fortfarande finns kvar.
+      navigator.serviceWorker?.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()))
+    </script>
+  </body>
+</html>
