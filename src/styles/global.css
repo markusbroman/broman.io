@@ -117,8 +117,8 @@
 }
 
 @keyframes reveal {
+  /* Ingen opacity: 0 här – då räknar Chrome inte texten som LCP (NO_LCP). */
   from {
-    opacity: 0;
     translate: 0 0.6em;
     filter: blur(8px);
   }
